@@ -1,24 +1,8 @@
-"""Setup integrations — configure Claude Code, Cursor, Gemini CLI, and hooks.
+"""Configure tool-only MCP integrations; install automation only via setup hooks.
 
-Auto-detects the Python interpreter and generates MCP server configs
-that work whether mnemon is installed globally or in a virtualenv.
-
-Phase 3 unification: setup now requires ``--remote-url`` for Claude Code
-and Cursor targets, writes the URL + token to ``~/.mnemon/`` config files,
-and generates hook configs that hit the remote vault. The ``--remote-url``
-flag has **no default** — this is the highest-risk guardrail in the
-unification plan. If it defaulted to the author's Fly URL, a forked user
-running ``mnemon setup`` would accidentally send their memories into the
-wrong vault.
-
-P0 simplification (2026-04-21, mnemon memory #109): hooks are only ever
-written when ``--remote-url`` is supplied, because the hook code path
-(``hooks/_remote_client.py``) talks exclusively over HTTP. Installing
-hooks against a local stdio MCP produced silent config errors on every
-prompt. A remote endpoint is now validated end-to-end before any config
-is written, and a summary + ``mnemon doctor`` run fire at the end of
-every successful setup so config gaps surface loudly. See
-``private/mnemon-simplification-plan-260421.md``.
+Remote setup requires an explicit endpoint, validates it before registration,
+and stores connection details for tool calls. Normal setup removes prior mnemon
+hooks; the hooks target explicitly opts into automatic recall and capture.
 """
 
 from __future__ import annotations
@@ -98,7 +82,7 @@ def _hooks_config(remote_url: str | None = None) -> dict:
     user_prompt_hooks.append(
         {
             "type": "command",
-            "command": f"{py} -m mnemon.hooks.context_surfacing",
+            "command": f"MNEMON_AUTO_CONTEXT=1 {py} -m mnemon.hooks.context_surfacing",
             "timeout": 8,
         }
     )
@@ -304,7 +288,7 @@ def _refuse_if_remote_configured(target_label: str) -> None:
     )
 
 
-def _strip_mnemon_hooks(hooks: dict) -> None:
+def _strip_mnemon_hooks(hooks: dict, *, remote_urls: tuple[str, ...] = ()) -> None:
     """Remove any hook entries whose command references ``mnemon.hooks.*``.
 
     Used when re-running setup in local mode to clean up stale remote-era
@@ -313,17 +297,28 @@ def _strip_mnemon_hooks(hooks: dict) -> None:
     after filtering.
     """
 
+    # Only remove generated warmers for known mnemon endpoints.
+    warm_commands = {
+        hook["command"]
+        for url in remote_urls if url
+        for entries in _hooks_config(remote_url=url).values()
+        for entry in entries
+        for hook in entry["hooks"]
+        if "curl" in hook["command"]
+    }
+
     def _keeps(entry: dict) -> dict | None:
         inner = [
             h
             for h in entry.get("hooks", [])
             if "mnemon.hooks." not in (h.get("command") or "")
+            and h.get("command") not in warm_commands
         ]
         if not inner:
             return None
         return {**entry, "hooks": inner}
 
-    for event in ("UserPromptSubmit", "Stop", "SessionStart"):
+    for event in ("UserPromptSubmit", "PostToolUse", "Stop", "SessionStart"):
         entries = hooks.get(event)
         if not isinstance(entries, list):
             continue
@@ -450,13 +445,13 @@ def _run_claude_mcp_add(add_args: list[str]) -> None:
 
 
 def setup_claude_code(*, remote_url: str | None = None, token: str | None = None) -> str:
-    """Configure Claude Code (MCP server + hooks).
+    """Configure Claude Code for tool-only MCP access.
 
     When ``remote_url`` is provided:
       - Preflight the endpoint (aborts setup if unreachable).
       - Write URL + token to ``~/.mnemon/`` config files.
       - Register the HTTP MCP server via ``claude mcp add --transport http``.
-      - Install UserPromptSubmit / Stop / SessionStart hooks.
+      - Remove previously installed mnemon hooks.
 
     When ``remote_url`` is not provided:
       - Refuses to run if ``~/.mnemon/remote_url`` is present (you're
@@ -465,15 +460,19 @@ def setup_claude_code(*, remote_url: str | None = None, token: str | None = None
       - Registers the stdio MCP server via ``claude mcp add --transport stdio``.
         Writing to ``settings.json.mcpServers`` has no effect — Claude Code
         reads its own registry, not settings.json.
-      - Install UserPromptSubmit / Stop hooks (no SessionStart — no
-        remote machine to pre-warm). Hooks dispatch in-process via
-        :class:`~mnemon.hooks._client.LocalMemoryClient`.
+      - Remove previously installed mnemon hooks.
+
+    Automatic recall and capture require explicit `mnemon setup hooks`.
     """
     if remote_url is None:
         _refuse_if_remote_configured("claude-code")
 
     settings_path = Path.home() / ".claude" / "settings.json"
     settings = _read_json(settings_path)
+
+    # Capture the prior endpoint before remote setup replaces it.
+    previous_url = REMOTE_URL_FILE.read_text().strip() if REMOTE_URL_FILE.exists() else ""
+    remote_urls = (remote_url or "", previous_url, os.environ.get("MNEMON_REMOTE_URL", ""))
 
     lines = []
 
@@ -511,40 +510,11 @@ def setup_claude_code(*, remote_url: str | None = None, token: str | None = None
                 del settings["mcpServers"]
             lines.append("  Cleaned up stale settings.json mcpServers.mnemon entry")
 
-    # Hooks: install in both modes. _hooks_config adds SessionStart only
-    # when remote_url is supplied (local mode has no cold-start to warm).
-    hooks = _hooks_config(remote_url=remote_url)
-    if "hooks" not in settings:
-        settings["hooks"] = {}
-    settings["hooks"]["UserPromptSubmit"] = hooks["UserPromptSubmit"]
-    settings["hooks"]["PostToolUse"] = hooks["PostToolUse"]
-    settings["hooks"]["Stop"] = hooks["Stop"]
-    if "SessionStart" in hooks:
-        settings["hooks"]["SessionStart"] = hooks["SessionStart"]
-    else:
-        # Drop any stale SessionStart (set by a previous remote install);
-        # it would poll a remote URL that's no longer authoritative.
-        stale_session = settings["hooks"].get("SessionStart")
-        if isinstance(stale_session, list):
-            filtered = [
-                entry
-                for entry in stale_session
-                if not any(
-                    "mnemon" in (h.get("command") or "")
-                    for h in entry.get("hooks", [])
-                )
-            ]
-            if filtered:
-                settings["hooks"]["SessionStart"] = filtered
-            else:
-                del settings["hooks"]["SessionStart"]
-
-    hook_mode_tag = "remote" if remote_url else "local (in-process)"
-    lines.append(f"  UserPromptSubmit: context-surfacing (8s, {hook_mode_tag})")
-    lines.append(f"  PostToolUse: auto-mirror (12s, {hook_mode_tag}) [Write|Edit|MultiEdit]")
-    lines.append(f"  Stop: session-extractor (30s), handoff-generator (30s) [{hook_mode_tag}]")
-    if remote_url:
-        lines.append("  SessionStart: pre-warm polling (90s background)")
+    # Normal setup is tool-only, including migration from older installs.
+    if isinstance(settings.get("hooks"), dict):
+        _strip_mnemon_hooks(settings["hooks"], remote_urls=remote_urls)
+    lines.append("  Memory access: tool-only (no automatic recall or capture)")
+    lines.append("  Optional automation: mnemon setup hooks")
 
     # If a claude.ai-synced mnemon entry exists alongside the stdio
     # entry we just wrote, surface the dual-config state. Web wins by
@@ -766,8 +736,7 @@ TARGETS = {
 # Auto-detect probes — a target is considered "installed" if its config
 # directory exists. Probes are lightweight filesystem checks; they do not
 # write anything. ``hooks`` is a pseudo-target (hooks-only install); it
-# is intentionally excluded from auto-detect since every auto-detected
-# ``claude-code`` install already handles hooks.
+# is intentionally excluded from auto-detect so auto-detection remains tool-only.
 _AUTODETECT_ORDER = ["claude-code", "claude-desktop", "cursor"]
 
 

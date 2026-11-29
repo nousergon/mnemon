@@ -68,4 +68,5 @@ def main() -> None:
     _render_sweep_candidates(sweep)
 
 
-main()
+if __name__ == "__main__":
+    main()
