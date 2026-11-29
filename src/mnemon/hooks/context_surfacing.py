@@ -404,6 +404,10 @@ def build_warning_context(message: str) -> str:
 
 
 def main() -> None:
+    # Legacy registrations must not retrieve or inject context by default.
+    # `mnemon setup hooks` explicitly enables this for its command only.
+    if os.environ.get("MNEMON_AUTO_CONTEXT", "").strip().lower() not in {"1", "true", "yes"}:
+        return
     try:
         from .framework import (
             is_duplicate,

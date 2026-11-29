@@ -179,7 +179,7 @@ class TestParseSetupArgs:
 
 
 class TestSetupClaudeCode:
-    def test_creates_settings_file_local_mode_installs_local_hooks(self):
+    def test_creates_tool_only_local_settings(self):
         """Local-mode setup: UserPromptSubmit + Stop hooks in settings.json,
         MCP server registered via ``claude mcp add`` (NOT in settings.json —
         Claude Code ignores settings.json.mcpServers for mnemon). The
@@ -207,15 +207,8 @@ class TestSetupClaudeCode:
             assert settings_path.exists()
             settings = json.loads(settings_path.read_text())
             assert settings.get("mcpServers", {}).get("mnemon") is None
-            assert "UserPromptSubmit" in settings["hooks"]
-            assert "PostToolUse" in settings["hooks"]
-            # Auto-mirror hook (0.6.0rc7) — verify the entry shape
-            ptu = settings["hooks"]["PostToolUse"]
-            assert ptu[0]["matcher"] == "Write|Edit|MultiEdit"
-            assert "auto_mirror" in ptu[0]["hooks"][0]["command"]
-            assert "Stop" in settings["hooks"]
-            assert "SessionStart" not in settings["hooks"]
-            assert "local (in-process)" in result
+            assert not settings.get("hooks")
+            assert "tool-only" in result
             assert "Restart" in result
 
     def test_local_mode_drops_stale_session_start(self):
@@ -232,7 +225,7 @@ class TestSetupClaudeCode:
                     "SessionStart": [
                         {"matcher": "", "hooks": [
                             {"type": "command",
-                             "command": "curl mnemon.fly.dev/health"},
+                             "command": "python -m mnemon.hooks.legacy_warmer"},
                         ]},
                     ],
                 },
@@ -242,9 +235,7 @@ class TestSetupClaudeCode:
             settings = json.loads(settings_path.read_text())
             hooks = settings.get("hooks", {})
             assert "SessionStart" not in hooks
-            # Local UserPromptSubmit + Stop were installed
-            assert "UserPromptSubmit" in hooks
-            assert "Stop" in hooks
+            assert not hooks
 
     def test_remote_mode_registers_via_claude_cli_and_cleans_stale_entry(self):
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -287,8 +278,7 @@ class TestSetupClaudeCode:
             settings = json.loads(settings_path.read_text())
             assert "mnemon" not in settings.get("mcpServers", {})
             assert settings["mcpServers"]["other"]["command"] == "keepme"
-            assert "UserPromptSubmit" in settings["hooks"]
-            assert "SessionStart" in settings["hooks"]
+            assert not settings.get("hooks")
             assert (mnemon_dir / "remote_url").read_text() == "https://test.fly.dev/mcp"
             assert "Remote URL" in result
             assert "claude mcp add" in result
@@ -327,7 +317,7 @@ class TestSetupClaudeCode:
             # remote_url file never written (we bail before _ensure_remote_url)
             assert not (mnemon_dir / "remote_url").exists()
 
-    def test_remote_mode_adds_session_start_hook(self):
+    def test_remote_mode_does_not_install_hooks(self):
         with tempfile.TemporaryDirectory() as tmpdir:
             settings_path = Path(tmpdir) / ".claude" / "settings.json"
             mnemon_dir = Path(tmpdir) / ".mnemon"
@@ -341,10 +331,7 @@ class TestSetupClaudeCode:
                 setup_claude_code(remote_url="https://test.fly.dev/mcp")
 
             settings = json.loads(settings_path.read_text())
-            session_start = settings["hooks"]["SessionStart"]
-            cmd = session_start[0]["hooks"][0]["command"]
-            assert "curl" in cmd
-            assert "https://test.fly.dev/health" in cmd
+            assert not settings.get("hooks")
 
     def test_preserves_existing_settings(self):
         """Non-mnemon mcpServers entries and unrelated top-level keys

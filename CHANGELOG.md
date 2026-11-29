@@ -2,7 +2,13 @@
 
 ## [Unreleased]
 
+### Changed
+- Client setup defaults to tool-only MCP access and removes prior mnemon hooks.
+  Automatic recall and capture now require `mnemon setup hooks`; legacy recall
+  commands are inert unless `MNEMON_AUTO_CONTEXT=1` is explicitly set.
+
 ### Fixed
+- Importing the dashboard module no longer executes its Streamlit application.
 - **A refresh token could be redeemed by a client it was not issued to**
   (alpha-engine-config-I12900, audit 2026-10-30 PLAT-06). The refresh records
   stored `client_id`, but `_token_refresh` never required or compared it, and

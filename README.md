@@ -230,7 +230,15 @@ Memories with access activity decay slower — each access extends the effective
 
 ## Claude Code Hooks
 
-When configured via `mnemon setup`, the following hooks are installed on Claude Code:
+Normal `mnemon setup` installs the MCP connection only. Memory is retrieved or
+saved through tool calls; no context is injected automatically. Re-running
+`mnemon setup claude-code` also removes previously installed mnemon hooks while
+preserving other hooks and settings. Restart the client after changing setup.
+
+Automatic recall and capture are optional: run `mnemon setup hooks` (with
+`--remote-url URL` for a remote vault) to install the hooks below. This explicitly
+sets `MNEMON_AUTO_CONTEXT=1` on the recall command. Older recall registrations
+without that opt-in produce no output and make no memory requests.
 
 | Hook | Event | Timeout | Mode | Description |
 |------|-------|---------|------|-------------|

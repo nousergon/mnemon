@@ -37,6 +37,7 @@ def _force_remote_client(monkeypatch):
     patches continue to intercept hook calls. See module docstring."""
     monkeypatch.setenv("MNEMON_REMOTE_URL", "https://test.invalid/mcp")
     monkeypatch.setenv("MNEMON_LOCAL_TOKEN", "test-token")
+    monkeypatch.setenv("MNEMON_AUTO_CONTEXT", "1")
     yield
 
 
