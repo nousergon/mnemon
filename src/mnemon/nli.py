@@ -62,17 +62,19 @@ _init_lock: Any = None
 
 
 def _model_dir() -> Path:
-    """Where downloaded NLI files live. Honors ``MNEMON_NLI_MODEL_DIR``
-    so an operator can point at a baked-in location (e.g., the Fly
-    image's ``/app/.cache/huggingface``).
+    """Return the NLI model directory named by ``MNEMON_NLI_MODEL_DIR``
+    (default ``~/.cache/huggingface/hub``).
 
-    Cache resolution interacts with ``HF_HOME`` (set on Fly to
-    ``/app/.cache/huggingface``): the huggingface_hub library writes
-    its downloads under ``{HF_HOME}/hub``; this function's default
-    resolves to ``$HOME/.cache/huggingface/hub`` which coincides
-    with the HF_HOME path when HOME=/root. Override both env vars
-    together if you need to point at a non-default location — see
-    the audit comment in ``Dockerfile`` (2026-05-27)."""
+    Nothing calls this yet: the current loading path in
+    ``_ensure_loaded`` passes no ``cache_dir`` to ``hf_hub_download``, so
+    ``MNEMON_NLI_MODEL_DIR`` does not redirect model downloads or loading.
+
+    huggingface_hub takes its cache root from ``HF_HOME`` instead. The Fly
+    image sets ``HF_HOME=/app/.cache/huggingface``, so its default hub
+    cache is ``/app/.cache/huggingface/hub``. With ``HOME=/root`` the
+    default below resolves to ``/root/.cache/huggingface/hub``, which is
+    not that path; set ``HF_HOME`` to move the cache.
+    """
     return Path(os.environ.get(
         "MNEMON_NLI_MODEL_DIR",
         Path.home() / ".cache" / "huggingface" / "hub",
