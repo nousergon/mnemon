@@ -85,7 +85,10 @@ def _make_proxy(local_fn):
     def wrapper(*args, **kwargs):
         bound = sig.bind(*args, **kwargs)
         bound.apply_defaults()
-        return _forward(name, dict(bound.arguments))
+        return _forward(
+            name,
+            {key: value for key, value in bound.arguments.items() if key != "ctx"},
+        )
 
     return wrapper
 

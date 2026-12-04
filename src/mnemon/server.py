@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import logging
+from typing import Any
 import os
 
 from mcp.server import MCPServer
@@ -153,6 +154,38 @@ def memory_timeline(
 # ── Mutation Tools ───────────────────────────────────────────────────────────
 
 
+def _source_client_from_context(ctx: Any | None) -> str | None:
+    """Derive a source_client stamp from the MCP client handshake.
+
+    Only consulted when the caller did not pass ``source_client`` explicitly.
+    ``clientInfo`` is optional in the MCP handshake, so stdio clients that
+    omit it (or direct calls without a request context) keep provenance NULL.
+    """
+    if ctx is None:
+        return None
+
+    session = getattr(ctx, "session", None)
+    if session is None:
+        return None
+
+    client_params = getattr(session, "client_params", None)
+    if client_params is None:
+        return None
+
+    client_info = getattr(client_params, "client_info", None)
+    if client_info is None:
+        client_info = getattr(client_params, "clientInfo", None)
+    if client_info is None:
+        return None
+
+    name = getattr(client_info, "name", None)
+    version = getattr(client_info, "version", None)
+    if not name:
+        return None
+
+    return f"{name}@{version}" if version else name
+
+
 @mcp.tool()
 def memory_save(
     title: str,
@@ -160,13 +193,14 @@ def memory_save(
     content_type: str = "note",
     collection: str = "default",
     source_client: str | None = None,
+    ctx: Any | None = None,
     source_key: str | None = None,
     correction_of: int | None = None,
 ) -> str:
     """Save a new memory.
 
     Use this to explicitly store important information — decisions,
-    preferences, observations, project context, or session handoffs.
+    preferences, observations, project context, or session handoffs. When source_client is omitted, it is stamped server-side from the MCP clientInfo handshake (name@version); clients that omit clientInfo leave it NULL.
 
     ``source_key`` is an optional stable caller-owned identity. When
     set, re-saving the same key updates in place (invalidate-prior +
@@ -187,7 +221,11 @@ def memory_save(
         content=content,
         content_type=content_type,
         collection=collection,
-        source_client=source_client,
+        source_client=(
+            source_client
+            if source_client is not None
+            else _source_client_from_context(ctx)
+        ),
         source_key=source_key,
         correction_of=correction_of,
     )
