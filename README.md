@@ -180,7 +180,7 @@ mnemon verify-sharing    # prove multiple clients share one vault (web mode)
 
 | Tool | Description |
 |------|-------------|
-| `memory_save` | Store a new memory with content type classification and auto-embedding |
+| `memory_save` | Store a new memory with content type classification and auto-embedding; derives `source_client` from MCP `clientInfo` (`name@version`) when the caller omits it |
 | `memory_pin` | Pin a memory to boost confidence and prevent archival |
 | `memory_forget` | Soft-delete a memory (marked as invalidated, not physically removed) |
 
