@@ -83,9 +83,6 @@ class VecStore:
     def size(self) -> int:
         return len(self._ids)
 
-    def has(self, vec_id: str) -> bool:
-        return vec_id in self._ids
-
     def get(self, vec_id: str) -> np.ndarray | None:
         """Return the vector for ``vec_id``, or ``None`` if not present.
 

@@ -728,17 +728,6 @@ class Store:
             return _row_to_document(row)
         return None
 
-    def get_by_path(self, path: str, collection: str = "default") -> Document | None:
-        """Get a document by path."""
-        row = self.db.execute(
-            """SELECT d.*, c.doc
-               FROM documents d
-               JOIN content c ON d.hash = c.hash
-               WHERE d.path = ? AND d.collection = ? AND d.invalidated_at IS NULL""",
-            (path, collection),
-        ).fetchone()
-        return _row_to_document(row) if row else None
-
     def pin(self, doc_id: int) -> bool:
         """Pin a memory (boost confidence)."""
         cur = self.db.execute(

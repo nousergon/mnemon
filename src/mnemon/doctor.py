@@ -576,9 +576,6 @@ LOCAL_CHECKS: list[Callable[[], CheckResult]] = [
     check_local_round_trip,
 ]
 
-# Backwards-compat shim — one external caller (tests) may still import CHECKS.
-CHECKS = REMOTE_CHECKS
-
 
 def _has_remote_config() -> bool:
     """True if the user has pointed mnemon at a remote vault.

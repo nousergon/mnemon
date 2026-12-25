@@ -18,7 +18,6 @@ maintenance.
 
 from __future__ import annotations
 
-import os
 import sys
 
 from . import __version__

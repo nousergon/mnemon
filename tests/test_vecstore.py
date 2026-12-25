@@ -30,8 +30,8 @@ class TestVecStore:
 
     def test_has(self, vecstore):
         vecstore.set("a_0", np.array([1, 0, 0, 0], dtype=np.float32))
-        assert vecstore.has("a_0")
-        assert not vecstore.has("b_0")
+        assert vecstore.get("a_0") is not None
+        assert vecstore.get("b_0") is None
 
     def test_delete(self, vecstore):
         vecstore.set("a_0", np.array([1, 0, 0, 0], dtype=np.float32))
@@ -82,7 +82,7 @@ class TestVecStore:
         # Load from disk
         vs2 = VecStore(vecstore.file_path, dim=4)
         assert vs2.size() == 2
-        assert vs2.has("a_0")
+        assert vs2.get("a_0") is not None
         results = vs2.search(np.array([1, 0, 0, 0], dtype=np.float32), k=1)
         assert results[0]["id"] == "a_0"
 
