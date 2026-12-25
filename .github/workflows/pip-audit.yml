@@ -55,7 +55,19 @@ jobs:
         # 2026-11-04) are REMOVED: fastembed 0.9.1 (PyPI 2026-10-24) widened
         # its cap to pillow<14, so pyproject now floors fastembed>=0.9.1 and
         # pillow>=13.0.0 and those advisories are fixed rather than ignored.
-        run: pip-audit --strict --ignore-vuln PYSEC-2025-183 .
+        #
+        # CVE-2026-137940 (pillow 13.0.0, no fix release as of 2026-12-25):
+        # ImageMath divide or modulo by -1 can crash the process. pillow
+        # reaches mnemon only through fastembed; neither calls ImageMath and
+        # mnemon decodes no images. This ignore ends by itself after
+        # 2027-01-22: the daily run then goes red until pillow has a fix or
+        # the date is looked at again.
+        run: |
+          ignore=(--ignore-vuln PYSEC-2025-183)
+          if [[ ! "$(date -u +%F)" > "2027-01-22" ]]; then
+            ignore+=(--ignore-vuln CVE-2026-137940)
+          fi
+          pip-audit --strict "${ignore[@]}" .
 
   # Alert (Telegram) ONLY on genuine post-merge breakage of the default
   # branch. PR-branch reds (mid-fix commits, cross-repo lib-tag merge-order
