@@ -57,7 +57,7 @@ cd mnemon
 pip install -e .
 ```
 
-**For contributors** (adds `pytest`, `ruff`, and other test/lint tooling):
+**For contributors** (adds `pytest` and the other test tooling):
 
 ```bash
 pip install -e ".[dev]"

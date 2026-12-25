@@ -12,7 +12,7 @@ pip install -e ".[dev]"
 pytest -m "not integration"
 ```
 
-You should see ~1160 tests pass in a few seconds. The 4 integration tests are excluded from this run because they bind a local socket — run them separately with `pytest -m integration` if you're touching `serve-remote` or auth.
+Every test should pass; the first run also downloads the embedding model. The integration tests are excluded from this run because they start a real server on a local socket — run them separately with `pytest -m integration` if you're touching `serve-remote` or auth.
 
 ## What to work on
 
@@ -22,7 +22,7 @@ You should see ~1160 tests pass in a few seconds. The 4 integration tests are ex
 
 ## Style
 
-- **Linter:** `ruff check src/ tests/` — see `[tool.ruff]` in `pyproject.toml` for active rules. Run before pushing.
+- **Linter:** `ruff check src/ tests/` — see `[tool.ruff.lint]` in `pyproject.toml` for active rules. CI runs it too, with the ruff version pinned in `.github/workflows/ci.yml`; install that one, since `[dev]` does not include ruff.
 - **Type hints:** required on new public functions and class methods. Internal helpers can skip them when the type is obvious from context.
 - **Tests:** any behavior change ships with a test. Pure-Python tests live in `tests/`; tests that spawn `serve-remote` go behind the `integration` marker (see `tests/test_integration_remote.py` for the pattern).
 - **Docstrings:** load-bearing public APIs get a docstring explaining *why* the behavior exists, not what the code does. The `persistent_sessions.py` and `auth.py` docstrings are good references.
@@ -32,8 +32,8 @@ You should see ~1160 tests pass in a few seconds. The 4 integration tests are ex
 1. Branch from `main`. Never push directly to `main` — branch protection rejects it.
 2. Open the PR early (draft is fine) and push commits as you go.
 3. PR title matches Conventional Commits style: `feat(...)`, `fix(...)`, `chore(...)`, `docs(...)`, `ci(...)`, `refactor(...)`. CI uses this for changelog suggestions.
-4. **Bump the version** (`pyproject.toml` + `src/mnemon/__init__.py`) for any non-trivial change. We avoid the "merged seven PRs without a version bump" problem that bit us in 2026-04-21 — see `CHANGELOG.md` and the release-discipline note in `README.md`.
-5. CI must be green before merge. The matrix runs Python 3.11 / 3.12 / 3.13 (3.11 is the `requires-python` floor).
+4. **Bump the version** for any non-trivial change. It lives only in `src/mnemon/__init__.py`; `pyproject.toml` reads it from there. We avoid the "merged seven PRs without a version bump" problem that bit us in 2026-04-21 — see `CHANGELOG.md`.
+5. CI must be green before merge. The matrix runs Python 3.11 / 3.12 / 3.13 on Linux (3.11 is the `requires-python` floor) and 3.12 on macOS.
 
 ## Reporting bugs
 
@@ -43,7 +43,7 @@ Open a [GitHub Issue](https://github.com/nousergon/mnemon/issues/new) with:
 - Your OS + Python version
 - Anything you've already tried
 
-If `mnemon doctor` itself fails, include `MNEMON_LOG_LEVEL=debug` output.
+If `mnemon doctor` itself crashes, include the full traceback.
 
 ## Security
 

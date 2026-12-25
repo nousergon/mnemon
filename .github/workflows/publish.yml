@@ -1,12 +1,12 @@
 name: Publish to PyPI
 
-# Publishes the current pyproject.toml version to PyPI via OIDC trusted
-# publishing on every push to main. Idempotent — `skip-existing: true`
+# Publishes the current version (src/mnemon/__init__.py) to PyPI via OIDC
+# trusted publishing on every push to main. Idempotent — `skip-existing: true`
 # makes re-runs against an already-uploaded version a no-op, so
 # docs-only / no-version-bump merges harmlessly trigger this workflow.
 #
-# A version bump in pyproject.toml (+ src/mnemon/__init__.py) auto-
-# publishes on merge; an unchanged version is skipped, not an error.
+# A version bump in src/mnemon/__init__.py auto-publishes on
+# merge; an unchanged version is skipped, not an error.
 # This replaces the manual `scripts/promote_stable.sh` publish step as
 # the default path and closes the "forgot to publish the rc" lapse
 # (e.g. rc7 sat on main while PyPI was still rc6). Mirrors the

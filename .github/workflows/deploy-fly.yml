@@ -2,8 +2,8 @@ name: Deploy to Fly
 
 # Deploys mnemon to its Fly app. NOT a replacement for the manual path:
 # `mnemon upgrade web` (and a plain `flyctl deploy`) remain the supported,
-# fully-capable way to deploy for self-hosting and for testing; see the
-# "Self-host on Fly.io" section of README.md.
+# fully-capable way to deploy for self-hosting and for testing; see
+# "Optional: deploy from CI" under Quick Start in README.md.
 #
 # Triggers:
 #   - push to main  → AUTO-DEPLOY every merge (the owner wants zero clicks),

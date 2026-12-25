@@ -87,7 +87,7 @@ Common extension points and where to start:
 - **Add a storage backend** → `store.py` is SQLite-specific; the `Store` interface is the seam.
 - **Add an MCP client to auto-setup** → `setup.py`.
 
-Hard rules for contributions: the full `pytest` suite must stay green (coverage gate ≥ 80%); storage stays **lossless** (only the model-facing copy is defanged); schema changes are **additive** (new nullable columns + migrations, never rename/drop); the fail-loud posture (raise, don't silently swallow) holds. See `CONTRIBUTING.md`.
+Hard rules for contributions: the full `pytest` suite must stay green (the coverage floor is `fail_under` in `pyproject.toml`); storage stays **lossless** (only the model-facing copy is defanged); schema changes are **additive** (new nullable columns + migrations, never rename/drop); the fail-loud posture (raise, don't silently swallow) holds. See `CONTRIBUTING.md`.
 
 ---
 
