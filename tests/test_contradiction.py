@@ -1,20 +1,17 @@
 """Tests for contradiction detection (NLI-based, 2026-05-22 rebuild)
 and confidence decay."""
 
-import math
 import os
 import tempfile
-from unittest.mock import patch, MagicMock
+from unittest.mock import patch
 
 import numpy as np
 import pytest
 
-from mnemon.config import CONTRADICTION_OVERLAP_THRESHOLD as OVERLAP_THRESHOLD
 from mnemon.store import Store, SearchResult
 from mnemon.contradiction import (
     CONFIDENCE_FLOOR,
     CONTRADICTION_DECAY,
-    UPDATE_DECAY,
     check_contradictions,
     apply_confidence_decay,
     sweep_contradictions,
@@ -427,11 +424,6 @@ class TestSweepContradictions:
         # and vice versa, both above OVERLAP_THRESHOLD.
         results_for_a = [SearchResult(
             doc_id=id_b, title="New framing", content="new phrasing",
-            content_type="note", memory_type="semantic", confidence=0.8,
-            created_at="2026-01-01", score=0.95, source="vector",
-        )]
-        results_for_b = [SearchResult(
-            doc_id=id_a, title="Old framing", content="old phrasing",
             content_type="note", memory_type="semantic", confidence=0.8,
             created_at="2026-01-01", score=0.95, source="vector",
         )]

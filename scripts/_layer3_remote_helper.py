@@ -1,21 +1,15 @@
 """scripts/_layer3_remote_helper.py — remote MCP tool invocation for layer3.
 
-`mnemon` CLI save/status/search are LOCAL-ONLY — they instantiate
-`Store()` directly and never check `MNEMON_REMOTE_URL` or
-`~/.mnemon/remote_url`. Only `mnemon doctor` and the hook scripts
-actually go through the remote MCP client. The e2e test runbook
-was written assuming CLI commands honor remote mode; they don't, so
-`scripts/promote_stable.sh layer3`'s post-upgrade verification was
-silently reading a freshly-created empty local SQLite instead of the
-test app's remote state.
+Lets `scripts/promote_stable.sh layer3` check the test app's remote
+state after an upgrade. It always goes to the remote, through the same
+`call_tool_sync` that the hooks and `mnemon doctor` use, and prints plain
+values a shell script can compare. URL + token resolution comes from
+`MNEMON_REMOTE_URL` env or the `~/.mnemon/remote_url` file (set by
+`mnemon upgrade web`).
 
-This helper bypasses the broken CLI path by calling the same
-`call_tool_sync` that the hooks (and `mnemon doctor`) use. URL + token
-resolution comes from `MNEMON_REMOTE_URL` env or
-`~/.mnemon/remote_url` file (set by `mnemon upgrade web`).
-
-Tracked as ROADMAP follow-up: extend `mnemon` CLI to honor remote mode
-for save/status/search, then this helper can go away.
+It dates from when `mnemon status/search/save` only read the local vault.
+They now route to a configured remote as well, but fall back to the local
+vault when none is configured, which this check must never do.
 
 Usage (from promote_stable.sh):
     .venv/bin/python scripts/_layer3_remote_helper.py status

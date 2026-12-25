@@ -29,6 +29,28 @@ class SetupError(Exception):
     """Raised when setup cannot proceed — surfaces a user-facing message."""
 
 
+def _client_config_root() -> Path:
+    """Directory that holds the client configs (tests override it by env)."""
+    override = os.environ.get("MNEMON_CLIENT_CONFIG_ROOT", "").strip()
+    if override:
+        return Path(override)
+    return Path.home()
+
+
+def _confirm(prompt: str) -> bool:
+    """y/N confirmation, shared by the commands that delete things.
+
+    Anything but an explicit yes is False. So is a stdin that isn't a TTY:
+    scripted callers pass ``--yes`` instead.
+    """
+    if not sys.stdin.isatty():
+        return False
+    try:
+        return input(prompt).strip().lower() in {"y", "yes"}
+    except EOFError:
+        return False
+
+
 def _python_path() -> str:
     """Return the path to the Python interpreter running mnemon."""
     return sys.executable
@@ -258,12 +280,13 @@ def _refuse_if_remote_configured(target_label: str) -> None:
     # Check env var first (highest priority, matches _remote_client
     # resolution order); fall through to the file.
     env_url = os.environ.get("MNEMON_REMOTE_URL", "").strip()
+    # An unreadable file counts as configured, as in ``remote_mode_active``.
     file_url: str | None = None
     if REMOTE_URL_FILE.exists():
         try:
             file_url = REMOTE_URL_FILE.read_text().strip() or None
         except OSError:
-            file_url = None
+            file_url = "unreadable"
 
     if not env_url and not file_url:
         return

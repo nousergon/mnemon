@@ -29,13 +29,11 @@ unhandled exception. This test enforces that contract.
 
 from __future__ import annotations
 
-import json
 import os
 import tempfile
 from typing import Any
 from unittest.mock import patch
 
-import numpy as np
 import pytest
 
 import mnemon.server as server_mod

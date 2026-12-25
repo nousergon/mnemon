@@ -195,9 +195,6 @@ HOOK_SITUATIONAL_MIN_VECTOR_SIMILARITY = 0.35
 # latency degradation in the prompt itself without watching logs.
 HOOK_SLOW_THRESHOLD_SEC = 3.0
 
-# Content type enum values for validation
-CONTENT_TYPE_VALUES = [ct.value for ct in ContentType]
-
 
 def vault_dir() -> Path:
     return Path(os.environ.get("MNEMON_VAULT_DIR", Path.home() / ".mnemon"))

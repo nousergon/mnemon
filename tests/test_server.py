@@ -635,14 +635,7 @@ class TestMemoryRebuild:
         d2 = _make_document(hash="h2", title="Doc 2", content="Content 2")
         MockStore.return_value.timeline.return_value = [d1, d2]
 
-        with patch.dict("sys.modules", {"mnemon.embedder": MagicMock()}):
-            with patch("mnemon.server.embed_document", create=True) as mock_embed:
-                # Need to patch the import inside the function
-                import importlib
-                # Instead, patch at the point of import within memory_rebuild
-                pass
-
-        # More direct approach: patch the import mechanism
+        # memory_rebuild imports embed_document inside the function
         mock_embed_fn = MagicMock()
         with patch.dict(
             "sys.modules",
@@ -1005,7 +998,7 @@ class TestMemoryExportCoords:
         # plus a couple more so PCA has ≥2 points of variance.
         vec_ids = ["hashA_0", "hashA_1", "hashB_0", "hashC_0"]
         vecs = np.zeros((4, 384), dtype=np.float32)
-        vecs[0, 0] = 1.0; vecs[1, 1] = 1.0; vecs[2, 2] = 1.0; vecs[3, 3] = 1.0
+        np.fill_diagonal(vecs, 1.0)
         MockStore.return_value.vec_store.export_all.return_value = (vec_ids, vecs)
         MockStore.return_value.db.execute.return_value.fetchall.return_value = [
             {"hash": "hashA", "id": 1, "title": "A", "content_type": "note",

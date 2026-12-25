@@ -18,7 +18,6 @@ maintenance.
 
 from __future__ import annotations
 
-import os
 import sys
 
 from . import __version__
@@ -453,13 +452,13 @@ def main() -> None:
                 try:
                     limit = int(args[i + 1])
                 except ValueError:
-                    print(f"Error: --limit must be an integer", file=sys.stderr)
+                    print("Error: --limit must be an integer", file=sys.stderr)
                     sys.exit(2)
             elif a == "--min-access" and i + 1 < len(args):
                 try:
                     min_count = int(args[i + 1])
                 except ValueError:
-                    print(f"Error: --min-access must be an integer", file=sys.stderr)
+                    print("Error: --min-access must be an integer", file=sys.stderr)
                     sys.exit(2)
         store = Store()
         try:
@@ -806,7 +805,7 @@ def _print_consolidate(
             canonical = cluster[0]
             print(f"  ── cluster #{i} ({len(cluster)} members) ──")
             for j, m in enumerate(cluster):
-                marker = "★ canonical" if j == 0 else f"  → supersede"
+                marker = "★ canonical" if j == 0 else "  → supersede"
                 title = (m["title"] or "")[:55]
                 print(
                     f"    {marker:<14}  #{m['id']:>5}  "
@@ -940,7 +939,7 @@ def _print_attention_status(store) -> tuple[float, float]:
 
     # Effective flag value reflects MNEMON_CAPTURE_ATTENTION_ENABLED env-var
     # override; a Fly secret flip shows up here without restarting the server.
-    print(f"Capture attention — soak status")
+    print("Capture attention — soak status")
     print(f"  Flag enabled       : {_capture_attention_enabled()}")
     print(f"  Threshold (cosine) : {CAPTURE_ATTENTION_THRESHOLD}")
     print(f"  Boost-rate 7d      : {boosts_7d} / {saves_7d} = "

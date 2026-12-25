@@ -13,7 +13,6 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from mnemon import downgrade as dg
 from mnemon.downgrade import (
     DowngradeError,
     _client_config_root,

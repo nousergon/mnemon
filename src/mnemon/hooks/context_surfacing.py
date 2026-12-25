@@ -33,15 +33,11 @@ import sys
 
 from ..config import (
     HOOK_CHAR_BUDGET,
-    HOOK_CHARS_PER_TOKEN,
     HOOK_SITUATIONAL_MIN_VECTOR_SIMILARITY,
     HOOK_SLOW_THRESHOLD_SEC,
-    HOOK_TOKEN_BUDGET,
 )
 
 # Re-exported for tests and external callers. See ``config`` for rationale.
-TOKEN_BUDGET = HOOK_TOKEN_BUDGET
-CHARS_PER_TOKEN = HOOK_CHARS_PER_TOKEN
 CHAR_BUDGET = HOOK_CHAR_BUDGET
 SLOW_THRESHOLD_SEC = HOOK_SLOW_THRESHOLD_SEC
 SITUATIONAL_MIN_VECTOR_SIMILARITY = HOOK_SITUATIONAL_MIN_VECTOR_SIMILARITY
@@ -116,16 +112,16 @@ _SPOTLIGHT_INSTRUCTION = (
 #    with a hand-picked ID list per session.
 #
 # The Phase 0 path is preserved as a fallback per the 2026-05-22
-# reframing — Phase 1 ships gated; the env-var path stays operational
-# either way. Defaults: STANDING_TIER_ENABLED False (config) + no env
-# override = nothing injected, original behavior unchanged.
+# reframing — the env-var path stays operational either way. Default:
+# STANDING_TIER_ENABLED True (config), so path 1 runs unless the env
+# override turns it off.
 
 def _standing_tier_enabled() -> bool:
     """Check whether the Phase 1 standing tier is active.
 
     Truth sources, in order:
       1. ``MNEMON_STANDING_TIER_ENABLED`` env var (operator override)
-      2. ``config.STANDING_TIER_ENABLED`` (default-off through soak)
+      2. ``config.STANDING_TIER_ENABLED`` (default-on)
     """
     env = os.environ.get("MNEMON_STANDING_TIER_ENABLED", "").strip().lower()
     if env in ("1", "true", "yes", "on"):

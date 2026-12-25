@@ -441,10 +441,8 @@ cmd_layer3() {
     ls "$MNEMON_VAULT_DIR/archive/" | grep -q "pre-web-" || die "expected pre-web-*.sqlite archive missing"
     ! [ -f "$MNEMON_VAULT_DIR/default.sqlite" ] || die "local vault should be archived; default.sqlite still present"
 
-    # `mnemon status` CLI is local-only (instantiates Store() directly, ignores
-    # MNEMON_REMOTE_URL). Use the remote helper that goes through the same
-    # call_tool_sync path mnemon doctor uses. Tracked as ROADMAP follow-up:
-    # extend mnemon CLI to honor remote mode so this workaround can go away.
+    # Use the remote helper, not `mnemon status`: it never falls back to the
+    # local vault, and it prints the bare count compared below.
     local REMOTE_HELPER="$REPO_ROOT/scripts/_layer3_remote_helper.py"
     local seeded_count
     seeded_count="$("$MNEMON_VENV_BIN/python" "$REMOTE_HELPER" status)"
@@ -452,7 +450,7 @@ cmd_layer3() {
     echo_ok "upgrade complete; local vault archived; 3 docs seeded to remote via S3 → Fly"
 
     echo_step "Step 4 — exercise remote (add via HTTP)"
-    # mnemon save CLI is also local-only — use the remote helper.
+    # Same here: the helper only ever saves to the remote.
     "$MNEMON_VENV_BIN/python" "$REMOTE_HELPER" save \
         "Memory added after upgrade, should survive downgrade" \
         "seed-4 observation run-$TEST_RUN_ID" \

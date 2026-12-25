@@ -54,6 +54,8 @@ import tempfile
 import time
 from pathlib import Path
 
+from .setup import _client_config_root
+
 # Seconds to wait between a successful `flyctl deploy` and the first
 # inline `mnemon doctor` invocation. The post-deploy machine is most
 # fragile during its first warm requests — FastEmbed pre-load is just
@@ -273,13 +275,6 @@ def _require_bucket(bucket: str | None) -> str:
 def _fly_endpoint_override() -> str | None:
     v = os.environ.get("MNEMON_FLY_ENDPOINT_OVERRIDE", "").strip()
     return v or None
-
-
-def _client_config_root() -> Path:
-    override = os.environ.get("MNEMON_CLIENT_CONFIG_ROOT", "").strip()
-    if override:
-        return Path(override)
-    return Path.home()
 
 
 def _archive_local_vault() -> Path | None:

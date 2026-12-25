@@ -17,7 +17,6 @@ import re
 import sys
 import time
 from io import StringIO
-from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest

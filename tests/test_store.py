@@ -497,8 +497,8 @@ class TestFindClusters:
         assert ids == {a, b}
 
     def test_threshold_filters_out_low_similarity(self, store, monkeypatch):
-        a = store.save(title="A", content="content one")
-        b = store.save(title="B", content="content two")
+        store.save(title="A", content="content one")
+        store.save(title="B", content="content two")
         import numpy as np
         monkeypatch.setattr(
             "mnemon.embedder.embed",
@@ -508,8 +508,8 @@ class TestFindClusters:
         assert store.find_clusters(similarity_threshold=0.85) == []
 
     def test_clusters_dedup_by_member_set(self, store, monkeypatch):
-        a = store.save(title="A", content="content one")
-        b = store.save(title="B", content="content two")
+        store.save(title="A", content="content one")
+        store.save(title="B", content="content two")
         import numpy as np
         monkeypatch.setattr(
             "mnemon.embedder.embed",
@@ -540,7 +540,7 @@ class TestFindClusters:
 
     def test_recent_days_window_excludes_old(self, store, monkeypatch):
         import datetime as _dt
-        a = store.save(title="Recent A", content="content one")
+        store.save(title="Recent A", content="content one")
         b = store.save(title="Ancient B", content="content two")
         store.db.execute(
             "UPDATE documents SET created_at = ? WHERE id = ?",

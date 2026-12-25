@@ -1,8 +1,7 @@
 """Tests for hook framework and extraction logic."""
 
-import pytest
 
-from mnemon.hooks.framework import is_noise, is_duplicate
+from mnemon.hooks.framework import is_noise
 from mnemon.hooks.session_extractor import (
     extract_with_regex,
     parse_observations,

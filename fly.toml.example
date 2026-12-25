@@ -8,7 +8,8 @@
 #   fly secrets set MNEMON_LOCAL_TOKEN=... MNEMON_AS_ENABLED=true MNEMON_AS_PASSPHRASE=...
 #   fly deploy
 #
-# See the "Self-host on Fly.io" section of README.md for the full runbook.
+# `mnemon upgrade web` does all of this for you: see "Cross-device (the
+# default)" under Quick Start in README.md.
 
 app = "REPLACE_ME_fly_app_name"      # must be globally unique on Fly
 primary_region = "sjc"                # pick one close to you: fly platform regions

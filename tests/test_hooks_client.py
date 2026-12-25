@@ -1,8 +1,8 @@
 """Tests for the hook MemoryClient abstraction (:mod:`mnemon.hooks._client`).
 
-Covers: ``has_remote_config`` config-source resolution, ``get_client``
-picks the right client, ``RemoteMemoryClient`` delegates through the
-real ``_remote_client`` module (so existing patches still fire), and
+Covers: ``get_client`` picks the right client, ``RemoteMemoryClient``
+delegates through the real ``_remote_client`` module (so existing patches
+still fire), and
 ``LocalMemoryClient`` dispatches via ``mnemon.api.dispatch``.
 """
 
@@ -12,45 +12,14 @@ from unittest.mock import patch
 
 import pytest
 
-from mnemon.hooks import _client
+from mnemon.hooks import _remote_client
 from mnemon.hooks._client import (
     LocalMemoryClient,
     MemoryClient,
     RemoteClientConfigError,
     RemoteMemoryClient,
     get_client,
-    has_remote_config,
 )
-
-
-class TestHasRemoteConfig:
-    def test_env_var_overrides_everything(self, monkeypatch, tmp_path):
-        monkeypatch.setenv("MNEMON_REMOTE_URL", "https://x.example/mcp")
-        monkeypatch.setattr(
-            _client, "REMOTE_URL_FILE", tmp_path / "remote_url"
-        )
-        assert has_remote_config() is True
-
-    def test_file_when_env_unset(self, monkeypatch, tmp_path):
-        monkeypatch.delenv("MNEMON_REMOTE_URL", raising=False)
-        url_file = tmp_path / "remote_url"
-        url_file.write_text("https://file.example/mcp\n")
-        monkeypatch.setattr(_client, "REMOTE_URL_FILE", url_file)
-        assert has_remote_config() is True
-
-    def test_empty_file_is_falsy(self, monkeypatch, tmp_path):
-        monkeypatch.delenv("MNEMON_REMOTE_URL", raising=False)
-        url_file = tmp_path / "remote_url"
-        url_file.write_text("   \n")
-        monkeypatch.setattr(_client, "REMOTE_URL_FILE", url_file)
-        assert has_remote_config() is False
-
-    def test_no_config_returns_false(self, monkeypatch, tmp_path):
-        monkeypatch.delenv("MNEMON_REMOTE_URL", raising=False)
-        monkeypatch.setattr(
-            _client, "REMOTE_URL_FILE", tmp_path / "does-not-exist"
-        )
-        assert has_remote_config() is False
 
 
 class TestGetClient:
@@ -62,7 +31,7 @@ class TestGetClient:
     def test_returns_local_by_default(self, monkeypatch, tmp_path):
         monkeypatch.delenv("MNEMON_REMOTE_URL", raising=False)
         monkeypatch.setattr(
-            _client, "REMOTE_URL_FILE", tmp_path / "nope"
+            _remote_client, "REMOTE_URL_FILE", tmp_path / "nope"
         )
         client = get_client()
         assert isinstance(client, LocalMemoryClient)

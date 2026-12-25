@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import asyncio
 from pathlib import Path
-from unittest.mock import patch
 
 import pytest
 
@@ -14,6 +13,7 @@ from mnemon.hooks._remote_client import (
     call_tool_sync,
     get_local_token,
     get_remote_url,
+    remote_mode_active,
 )
 
 
@@ -76,6 +76,45 @@ class TestGetRemoteUrl:
 
         with pytest.raises(RemoteClientConfigError):
             get_remote_url()
+
+
+# ── remote_mode_active ───────────────────────────────────────────────────────
+
+
+class TestRemoteModeActive:
+    """The one local-vs-remote probe, shared by the CLI, the Store guard,
+    the hook client, doctor and the dashboard."""
+
+    @pytest.fixture
+    def url_file(self, monkeypatch, tmp_path: Path) -> Path:
+        monkeypatch.delenv("MNEMON_REMOTE_URL", raising=False)
+        path = tmp_path / "remote_url"
+        monkeypatch.setattr(_remote_client, "REMOTE_URL_FILE", path)
+        return path
+
+    def test_env_var(self, monkeypatch, url_file):
+        monkeypatch.setenv("MNEMON_REMOTE_URL", "https://x.example/mcp")
+        assert remote_mode_active() is True
+
+    def test_blank_env_var_ignored(self, monkeypatch, url_file):
+        monkeypatch.setenv("MNEMON_REMOTE_URL", "   ")
+        assert remote_mode_active() is False
+
+    def test_file_when_env_unset(self, url_file):
+        url_file.write_text("https://file.example/mcp\n")
+        assert remote_mode_active() is True
+
+    def test_blank_file(self, url_file):
+        url_file.write_text("   \n")
+        assert remote_mode_active() is False
+
+    def test_nothing_configured(self, url_file):
+        assert remote_mode_active() is False
+
+    def test_unreadable_file_never_falls_back_to_local(self, url_file):
+        """Reading a directory raises OSError for every user, root included."""
+        url_file.mkdir()
+        assert remote_mode_active() is True
 
 
 # ── get_local_token ──────────────────────────────────────────────────────────

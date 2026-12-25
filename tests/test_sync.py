@@ -5,7 +5,6 @@ import tempfile
 from pathlib import Path
 from unittest.mock import patch
 
-import pytest
 
 from mnemon.sync import push, pull, _vault_files, _s3_path
 

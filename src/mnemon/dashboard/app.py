@@ -33,12 +33,12 @@ def _render_sweep_candidates(sweep: dict) -> None:
 
 
 def main() -> None:
-    from mnemon.dashboard.loaders import _use_remote
+    from mnemon.dashboard.loaders import remote_mode_active
 
     st.title("mnemon — Memory Vault")
     st.caption(
         "Long-term memory for AI agents"
-        + (" · remote" if _use_remote() else " · local")
+        + (" · remote" if remote_mode_active() else " · local")
     )
 
     with remote_guard("vault status"):

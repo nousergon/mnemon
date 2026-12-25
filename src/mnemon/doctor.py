@@ -29,7 +29,6 @@ import time
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Callable
 
 from .hooks._remote_client import (
@@ -39,6 +38,7 @@ from .hooks._remote_client import (
     call_tool_sync,
     get_local_token,
     get_remote_url,
+    remote_mode_active,
 )
 
 PASS = "✓"
@@ -576,23 +576,6 @@ LOCAL_CHECKS: list[Callable[[], CheckResult]] = [
     check_local_round_trip,
 ]
 
-# Backwards-compat shim — one external caller (tests) may still import CHECKS.
-CHECKS = REMOTE_CHECKS
-
-
-def _has_remote_config() -> bool:
-    """True if the user has pointed mnemon at a remote vault.
-
-    Mirrors ``mnemon.dashboard.loaders._use_remote`` but kept local to
-    avoid pulling the dashboard's streamlit import chain into the CLI.
-    """
-    if os.environ.get("MNEMON_REMOTE_URL", "").strip():
-        return True
-    remote_url_file = Path.home() / ".mnemon" / "remote_url"
-    if remote_url_file.exists() and remote_url_file.read_text().strip():
-        return True
-    return False
-
 
 def run_doctor(out=sys.stdout, *, fail_on_warn: bool = False) -> int:
     """Run all checks, print results, return exit code (0 = all pass).
@@ -614,7 +597,7 @@ def run_doctor(out=sys.stdout, *, fail_on_warn: bool = False) -> int:
         stabilized" preference captured in the simplification plan
         (``private/mnemon-simplification-plan-260421.md``).
     """
-    if _has_remote_config():
+    if remote_mode_active():
         mode_label = "remote"
         try:
             mode_detail = get_remote_url()

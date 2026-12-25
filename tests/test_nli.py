@@ -13,7 +13,6 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from mnemon.nli import (
-    BidirectionalResult,
     NLIResult,
     NLIUnavailableError,
     classify_pair_bidirectional,

@@ -1100,8 +1100,6 @@ class TestSessionCreationLockNarrowing:
         We patch ``handle_request`` to assert the lock is non-locked at
         call time. Pre-fix this would have failed (lock still held).
         """
-        import anyio
-
         manager = self._make_manager(tmp_path)
 
         # Stub task_group so _create_new_session doesn't need a real run().
@@ -1267,8 +1265,6 @@ class TestSessionCreationLockNarrowing:
         """Race-guard: if another coroutine resumed the session while
         we were waiting for the lock, drop our minted transport and
         delegate to upstream's lock-free in-memory hit branch."""
-        import anyio
-
         manager = self._make_manager(tmp_path)
         manager._session_store.register("survivor")
         # Pre-populate _server_instances so the race-guard fires.

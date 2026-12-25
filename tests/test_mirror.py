@@ -8,16 +8,12 @@ sync-source loop guard, the dedup window, and the CLI exit codes.
 """
 from __future__ import annotations
 
-import json
-from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
 
-from mnemon import mirror as mirror_mod
 from mnemon.mirror import (
     MirrorError,
-    MirrorResult,
     _is_auto_memory_path,
     _parse_frontmatter,
     mirror_path,

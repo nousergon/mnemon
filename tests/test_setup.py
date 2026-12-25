@@ -44,8 +44,6 @@ def _isolate_setup_env(monkeypatch, tmp_path_factory):
     )
     monkeypatch.delenv("MNEMON_REMOTE_URL", raising=False)
 
-    import subprocess as _sp
-
     def _ok(*_args, **_kw):
         return MagicMock(returncode=0, stdout=b"", stderr=b"")
 
@@ -884,6 +882,14 @@ class TestRefuseIfRemoteConfigured:
     def test_file_triggers_refuse(self, monkeypatch, tmp_path):
         url_file = tmp_path / "remote_url"
         url_file.write_text("https://x.fly.dev/mcp\n")
+        monkeypatch.setattr("mnemon.setup.REMOTE_URL_FILE", url_file)
+        with pytest.raises(SetupError, match="Refusing local-mode"):
+            setup_claude_code()
+
+    def test_unreadable_file_triggers_refuse(self, monkeypatch, tmp_path):
+        """Hooks treat an unreadable URL file as remote, so setup must too."""
+        url_file = tmp_path / "remote_url"
+        url_file.mkdir()  # read_text() raises OSError, for root as well
         monkeypatch.setattr("mnemon.setup.REMOTE_URL_FILE", url_file)
         with pytest.raises(SetupError, match="Refusing local-mode"):
             setup_claude_code()

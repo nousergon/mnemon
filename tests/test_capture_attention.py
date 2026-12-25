@@ -11,10 +11,8 @@ recurrence_count — but never skips the save.
 from __future__ import annotations
 
 import datetime as dt
-import json
 import os
 import tempfile
-from pathlib import Path
 from unittest.mock import patch
 
 import numpy as np
@@ -267,8 +265,8 @@ class TestRecurrenceDetected:
             _index_with(store, id1, "content one", _fake_embed_constant)
             id2 = store.save(title="B", content="content two")
             _index_with(store, id2, "content two", _fake_embed_constant)
-            id3 = store.save(title="C", content="content three")
-            id4 = store.save(title="D", content="content four")
+            store.save(title="C", content="content three")
+            store.save(title="D", content="content four")
 
         # No relations, no recurrence increments — all same day
         rels = store.db.execute("SELECT * FROM relations").fetchall()
@@ -294,7 +292,7 @@ class TestThresholdRespected:
             _index_with(store, id2, "totally different topic two", _fake_embed_orthogonal)
             _set_created_at(store, id2, days_ago=3)
 
-            id3 = store.save(title="C", content="yet another distinct subject")
+            store.save(title="C", content="yet another distinct subject")
 
         rels = store.db.execute("SELECT * FROM relations").fetchall()
         assert len(rels) == 0

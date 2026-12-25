@@ -57,6 +57,13 @@ jobs:
       - name: Install dependencies
         run: pip install -e ".[dev]"
 
+      # One leg is enough: the result does not depend on OS or Python version.
+      # The version is pinned so a new ruff release cannot redden main; the
+      # active rules live in pyproject.toml [tool.ruff.lint].
+      - name: Lint
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
+        run: pip install ruff==0.17.8 && ruff check src/ tests/
+
       - name: Run tests with coverage gate
         # Enforces the project's coverage floor (90%) per pyproject.toml
         # [tool.coverage.report] fail_under. Build fails if a PR drops

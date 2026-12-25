@@ -19,7 +19,6 @@ if TYPE_CHECKING:
     import numpy as np
     from .store import Store
 
-VECTOR_DIM = 384
 _MODEL_NAME = "BAAI/bge-small-en-v1.5"
 
 _model = None

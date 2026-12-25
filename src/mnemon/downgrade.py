@@ -39,6 +39,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from .setup import _client_config_root, _confirm
+
 
 class DowngradeError(Exception):
     """Raised when downgrade cannot proceed. Message is user-facing."""
@@ -83,13 +85,6 @@ def _extract_app_name(remote_url: str) -> str | None:
     """
     m = re.match(r"https?://([a-z0-9][-a-z0-9]{0,61})\.fly\.dev(/.*)?$", remote_url)
     return m.group(1) if m else None
-
-
-def _client_config_root() -> Path:
-    override = os.environ.get("MNEMON_CLIENT_CONFIG_ROOT", "").strip()
-    if override:
-        return Path(override)
-    return Path.home()
 
 
 def _clear_remote_config() -> None:
@@ -200,20 +195,6 @@ def _fly_destroy_app(app_name: str) -> None:
         ["flyctl", "apps", "destroy", app_name, "-y"],
         check=True,
     )
-
-
-def _confirm(prompt: str) -> bool:
-    """Interactive y/n confirmation. Returns False for anything that
-    isn't an explicit yes. If stdin isn't a TTY (scripted context), we
-    default to False — scripted callers should pass ``--yes`` or skip
-    destroy entirely."""
-    if not sys.stdin.isatty():
-        return False
-    try:
-        reply = input(prompt).strip().lower()
-    except EOFError:
-        return False
-    return reply in {"y", "yes"}
 
 
 def downgrade_local(

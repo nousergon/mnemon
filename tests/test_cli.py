@@ -1,7 +1,5 @@
 """Tests for CLI command dispatcher."""
 
-import sys
-from pathlib import Path
 from unittest.mock import patch, MagicMock
 
 import pytest
@@ -653,8 +651,6 @@ class TestUnknownCommand:
         assert exc_info.value.code == 1
         err = capsys.readouterr().err
         assert "Unknown command: foobar" in err
-        out = capsys.readouterr().out
-        # Usage is printed to stdout by _print_usage
 
     def test_unknown_command_prints_usage(self, capsys):
         with patch("sys.argv", ["mnemon", "badcmd"]):
