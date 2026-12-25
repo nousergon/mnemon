@@ -167,6 +167,10 @@ exclude_lines = [
     "if TYPE_CHECKING:",
 ]
 
+[tool.ruff.lint]
+# Named here so a new ruff release cannot change what CI enforces.
+select = ["E4", "E7", "E9", "F"]
+
 [tool.ruff.lint.per-file-ignores]
 # Streamlit convention: st.set_page_config(...) must precede any other
 # Streamlit command, so page modules import library code after the

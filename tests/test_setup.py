@@ -44,8 +44,6 @@ def _isolate_setup_env(monkeypatch, tmp_path_factory):
     )
     monkeypatch.delenv("MNEMON_REMOTE_URL", raising=False)
 
-    import subprocess as _sp
-
     def _ok(*_args, **_kw):
         return MagicMock(returncode=0, stdout=b"", stderr=b"")
 

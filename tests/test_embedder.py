@@ -125,7 +125,7 @@ class TestEmbedDocument:
     def test_saves_embeddings_and_flushes(self):
         mock_store = MagicMock()
         fake_emb = np.zeros(384, dtype=np.float32)
-        with patch("mnemon.embedder.embed", return_value=fake_emb) as mock_embed:
+        with patch("mnemon.embedder.embed", return_value=fake_emb):
             count = mnemon.embedder.embed_document(mock_store, "hash123", "Title", "Short content.")
         # Only seq=0 fragment for short content
         assert count == 1

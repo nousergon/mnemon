@@ -9,7 +9,6 @@ from __future__ import annotations
 import importlib.util
 from pathlib import Path
 
-import pytest
 
 _PATH = Path(__file__).resolve().parents[1] / "scripts" / "check_health.py"
 _spec = importlib.util.spec_from_file_location("check_health", _PATH)

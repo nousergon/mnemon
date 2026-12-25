@@ -11,12 +11,9 @@ from __future__ import annotations
 import io
 import json
 import sys
-from pathlib import Path
 from unittest.mock import MagicMock
 
-import pytest
 
-from mnemon.hooks import auto_mirror as hook_mod
 from mnemon.hooks.auto_mirror import _extract_file_path, main
 
 
@@ -176,7 +173,7 @@ class TestMainIntegration:
         # must absorb it (exit 0) per "never block Claude Code's
         # continued operation". Surface the error via stderr.
         monkeypatch.setattr(sys, "stdin", io.StringIO("not json"))
-        out = _stub_stdout(monkeypatch)
+        _stub_stdout(monkeypatch)
         err = _stub_stderr(monkeypatch)
         rc = main()
         assert rc == 0

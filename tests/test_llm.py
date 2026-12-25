@@ -4,9 +4,8 @@ import os
 from pathlib import Path
 from unittest.mock import patch, MagicMock
 
-import pytest
 
-from mnemon.llm import _model_dir, is_available
+from mnemon.llm import _model_dir
 
 
 class TestModelDir:
@@ -51,7 +50,6 @@ class TestGenerate:
 
         mock_llm.create_chat_completion.assert_called_once()
         call_kwargs = mock_llm.create_chat_completion.call_args
-        messages = call_kwargs[1]["messages"] if "messages" in call_kwargs[1] else call_kwargs[0][0]
         # Verify temperature
         assert call_kwargs[1]["temperature"] == 0.3
 

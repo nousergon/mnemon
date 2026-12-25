@@ -4,9 +4,6 @@ from __future__ import annotations
 
 import io
 import json
-import os
-import socket
-import stat
 from unittest.mock import patch, MagicMock
 
 import pytest

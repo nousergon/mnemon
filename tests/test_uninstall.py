@@ -8,14 +8,12 @@ prompt, non-TTY stdin defaults to abort, claude CLI missing is tolerated.
 from __future__ import annotations
 
 import json
-from pathlib import Path
 from subprocess import CompletedProcess
 from unittest.mock import patch
 
 import pytest
 
-from mnemon import uninstall as un_mod
-from mnemon.uninstall import UninstallError, uninstall
+from mnemon.uninstall import uninstall
 
 
 def _ok(returncode: int = 0) -> CompletedProcess:

@@ -7,9 +7,10 @@ are not yet implemented — tests for those land with PR #37/#38.
 
 from __future__ import annotations
 
+import base64
+import hashlib
 import json
-from pathlib import Path
-from unittest.mock import patch
+from urllib.parse import parse_qs, urlparse
 
 import pytest
 
@@ -295,11 +296,6 @@ class TestServeAsMetadata:
 
 
 # ── /oauth/authorize ────────────────────────────────────────────────────────
-
-
-import base64
-import hashlib
-from urllib.parse import parse_qs, urlparse
 
 
 @pytest.fixture
@@ -1553,7 +1549,6 @@ class TestStatePersistence:
         file doesn't grow forever."""
         from mnemon.oauth_as import (
             _load_refresh_tokens,
-            _refresh_tokens_path,
             _save_refresh_tokens,
             _now,
         )
