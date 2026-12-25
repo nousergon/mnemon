@@ -22,6 +22,8 @@ from pathlib import Path
 import numpy as np
 import streamlit as st
 
+from mnemon.hooks._remote_client import remote_mode_active
+
 
 # ── Remote-failure guard ─────────────────────────────────────────────────────
 
@@ -53,19 +55,6 @@ def remote_guard(what: str = "data from the remote vault"):
             "`mnemon doctor` to check the connection."
         )
         st.stop()
-
-
-# ── Mode detection ──────────────────────────────────────────────────────────
-
-
-def _use_remote() -> bool:
-    """True if the dashboard should route through the remote MCP server."""
-    if os.environ.get("MNEMON_REMOTE_URL", "").strip():
-        return True
-    remote_url_file = Path.home() / ".mnemon" / "remote_url"
-    if remote_url_file.exists() and remote_url_file.read_text().strip():
-        return True
-    return False
 
 
 DASHBOARD_REMOTE_TIMEOUT_SEC = 30.0
@@ -103,7 +92,7 @@ def get_store():
 
     Cross-thread safe via ``check_same_thread=False`` — Streamlit runs
     pages in different threads than the cached Store. Not used when
-    ``_use_remote()`` is True.
+    ``remote_mode_active()`` is True.
     """
     import sqlite3
     from mnemon.store import Store
@@ -122,7 +111,7 @@ def get_store():
 @st.cache_data(ttl=300)
 def load_status() -> dict:
     """Vault health stats."""
-    if _use_remote():
+    if remote_mode_active():
         return json.loads(_call_remote("memory_status", {}))
     return get_store().status()
 
@@ -130,7 +119,7 @@ def load_status() -> dict:
 @st.cache_data(ttl=300)
 def load_timeline(limit: int = 200, content_type: str | None = None) -> list[dict]:
     """Recent memories as a list of dicts."""
-    if _use_remote():
+    if remote_mode_active():
         return json.loads(_call_remote(
             "memory_timeline",
             {"limit": limit, "content_type": content_type},
@@ -142,7 +131,7 @@ def load_timeline(limit: int = 200, content_type: str | None = None) -> list[dic
 @st.cache_data(ttl=300)
 def load_search(query: str, limit: int = 20, content_type: str | None = None) -> list[dict]:
     """Hybrid search results as a list of dicts."""
-    if _use_remote():
+    if remote_mode_active():
         return json.loads(_call_remote(
             "memory_search",
             {"query": query, "limit": limit, "content_type": content_type},
@@ -158,7 +147,7 @@ def load_search(query: str, limit: int = 20, content_type: str | None = None) ->
 @st.cache_data(ttl=300)
 def load_sweep() -> dict:
     """Stale-memory sweep candidates (dry-run)."""
-    if _use_remote():
+    if remote_mode_active():
         return json.loads(_call_remote("memory_sweep", {"dry_run": True}))
     result = get_store().sweep(dry_run=True)
     result["candidates"] = [dataclasses.asdict(c) for c in result["candidates"]]
@@ -168,7 +157,7 @@ def load_sweep() -> dict:
 @st.cache_data(ttl=300)
 def load_document(doc_id: int) -> dict | None:
     """Single document by ID, or None if not found."""
-    if _use_remote():
+    if remote_mode_active():
         parsed = json.loads(_call_remote("memory_get", {"id": doc_id}))
         if parsed.get("error") == "not_found":
             return None
@@ -180,7 +169,7 @@ def load_document(doc_id: int) -> dict | None:
 @st.cache_data(ttl=300)
 def load_related(doc_id: int, limit: int = 10) -> list[dict]:
     """Related documents for a given doc_id."""
-    if _use_remote():
+    if remote_mode_active():
         return json.loads(_call_remote(
             "memory_related",
             {"id": doc_id, "limit": limit},
@@ -205,7 +194,7 @@ def load_vectors() -> tuple[list[str], np.ndarray, dict[str, dict]] | None:
     Returns None when the vault has no vectors yet (fresh install or
     before first embedding).
     """
-    if _use_remote():
+    if remote_mode_active():
         payload = json.loads(_call_remote(
             "memory_export_vectors", {},
             timeout=VECTOR_EXPORT_TIMEOUT_SEC,
@@ -346,7 +335,7 @@ def load_relations_bulk() -> dict[int, list[dict]]:
     single store query. ``id`` on each edge is the *target* doc id, the
     shape ``add_relation_edges`` consumes.
     """
-    if _use_remote():
+    if remote_mode_active():
         payload = json.loads(_call_remote(
             "memory_export_relations", {},
             timeout=VECTOR_EXPORT_TIMEOUT_SEC,
@@ -381,7 +370,7 @@ def load_graph_projection(n_neighbors: int = 15) -> tuple[list[str], np.ndarray,
 
     Dispatch only — the underlying loaders are individually cached.
     """
-    if _use_remote():
+    if remote_mode_active():
         return load_coords_remote()
     raw = load_vectors_collapsed()
     if raw is None:

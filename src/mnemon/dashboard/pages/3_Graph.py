@@ -5,12 +5,12 @@ import streamlit as st
 st.set_page_config(page_title="Memory Graph — mnemon", layout="wide")
 st.title("Memory Graph")
 
-from mnemon.dashboard.loaders import load_graph_projection, load_relations_bulk, load_related, load_status, remote_guard, _use_remote
+from mnemon.dashboard.loaders import load_graph_projection, load_relations_bulk, load_related, load_status, remote_guard, remote_mode_active
 from mnemon.dashboard.charts import make_graph_scatter, add_relation_edges
 
 CONTENT_TYPES = ["decision", "preference", "antipattern", "observation", "research", "project", "handoff", "note"]
 
-remote = _use_remote()
+remote = remote_mode_active()
 
 # Status first (cheap) — bounds the empty-vault case and the local UMAP
 # n_neighbors slider without paying for the projection up front.

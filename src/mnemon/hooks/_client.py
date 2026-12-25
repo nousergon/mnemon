@@ -35,8 +35,6 @@ specific client for clarity.
 
 from __future__ import annotations
 
-import os
-from pathlib import Path
 from typing import Any, Protocol, runtime_checkable
 
 from . import _remote_client
@@ -55,32 +53,7 @@ __all__ = [
     "RemoteClientConfigError",
     "RemoteMemoryClient",
     "get_client",
-    "has_remote_config",
 ]
-
-
-MNEMON_DIR = Path.home() / ".mnemon"
-REMOTE_URL_FILE = MNEMON_DIR / "remote_url"
-
-
-def has_remote_config() -> bool:
-    """True if the user has pointed mnemon at a remote vault.
-
-    Checks ``MNEMON_REMOTE_URL`` env var first, then
-    ``~/.mnemon/remote_url``. Mirrors the resolution order in
-    :func:`mnemon.hooks._remote_client.get_remote_url` without raising
-    on miss — this helper is the "should we go remote?" decision point,
-    not a URL resolver.
-    """
-    if os.environ.get("MNEMON_REMOTE_URL", "").strip():
-        return True
-    try:
-        if REMOTE_URL_FILE.exists():
-            if REMOTE_URL_FILE.read_text().strip():
-                return True
-    except OSError:
-        return False
-    return False
 
 
 @runtime_checkable
@@ -179,6 +152,6 @@ def get_client() -> MemoryClient:
     — that defeats the whole point of the abstraction and is how we got
     into the P0 mess in the first place.
     """
-    if has_remote_config():
+    if _remote_client.remote_mode_active():
         return RemoteMemoryClient()
     return LocalMemoryClient()

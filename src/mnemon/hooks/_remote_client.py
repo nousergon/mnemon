@@ -93,19 +93,21 @@ def get_remote_url() -> str:
 def remote_mode_active() -> bool:
     """True iff a remote vault is configured (non-raising probe).
 
-    Same resolution order as :func:`get_remote_url` (env → file) but
-    returns a bool instead of raising — the low-level chokepoint both the
-    CLI router and the Store guard key on so a machine pointed at a cloud
-    vault never silently opens the local one.
+    The one place that decides local vs. remote: the CLI router, the
+    ``Store`` guard, the hook client, ``mnemon doctor`` and the dashboard
+    all call it. Same resolution order as :func:`get_remote_url`
+    (env → file).
+
+    A URL file that exists but cannot be read counts as configured. The
+    caller then fails with a visible config error, instead of silently
+    opening a second, local vault on a machine that points at a remote.
     """
     if os.environ.get("MNEMON_REMOTE_URL", "").strip():
         return True
-    if REMOTE_URL_FILE.exists():
-        try:
-            return bool(REMOTE_URL_FILE.read_text().strip())
-        except OSError:
-            return False
-    return False
+    try:
+        return REMOTE_URL_FILE.exists() and bool(REMOTE_URL_FILE.read_text().strip())
+    except OSError:
+        return True
 
 
 def get_local_token() -> str:

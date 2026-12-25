@@ -101,7 +101,7 @@ def test_home_renders():
     with patch("mnemon.dashboard.loaders.load_status", return_value=_status()), \
          patch("mnemon.dashboard.loaders.load_timeline", return_value=[_timeline_doc()]), \
          patch("mnemon.dashboard.loaders.load_sweep", return_value=_sweep()), \
-         patch("mnemon.dashboard.loaders._use_remote", return_value=True):
+         patch("mnemon.dashboard.loaders.remote_mode_active", return_value=True):
         at = AppTest.from_file(str(DASH / "app.py"), default_timeout=RUN_TIMEOUT).run()
     _assert_clean(at)
 
@@ -109,7 +109,7 @@ def test_home_renders():
 def test_home_empty_vault_is_graceful():
     empty = {**_status(), "total_documents": 0}
     with patch("mnemon.dashboard.loaders.load_status", return_value=empty), \
-         patch("mnemon.dashboard.loaders._use_remote", return_value=False):
+         patch("mnemon.dashboard.loaders.remote_mode_active", return_value=False):
         at = AppTest.from_file(str(DASH / "app.py"), default_timeout=RUN_TIMEOUT).run()
     _assert_clean(at)
 
@@ -169,7 +169,7 @@ def _graph_doc_map(vec_ids):
 
 
 def test_graph_empty_is_graceful():
-    with patch("mnemon.dashboard.loaders._use_remote", return_value=False), \
+    with patch("mnemon.dashboard.loaders.remote_mode_active", return_value=False), \
          patch("mnemon.dashboard.loaders.load_status", return_value={"total_documents": 0}):
         at = AppTest.from_file(str(PAGES / "3_Graph.py"), default_timeout=RUN_TIMEOUT).run()
     _assert_clean(at)
@@ -182,7 +182,7 @@ def test_graph_renders_with_points_local_umap():
     doc_map = _graph_doc_map(vec_ids)
     # load_umap_coords returns an (N, 2) numpy array (charts index it as [i, 0]).
     coords = np.array([[float(i), float(i)] for i in range(6)])
-    with patch("mnemon.dashboard.loaders._use_remote", return_value=False), \
+    with patch("mnemon.dashboard.loaders.remote_mode_active", return_value=False), \
          patch("mnemon.dashboard.loaders.load_status", return_value={"total_documents": 6}), \
          patch(
              "mnemon.dashboard.loaders.load_vectors_collapsed",
@@ -202,7 +202,7 @@ def test_graph_renders_with_points_remote_pca():
     vec_ids = [f"doc_{i}" for i in range(6)]
     doc_map = _graph_doc_map(vec_ids)
     coords = np.array([[float(i), -float(i)] for i in range(6)], dtype=np.float32)
-    with patch("mnemon.dashboard.loaders._use_remote", return_value=True), \
+    with patch("mnemon.dashboard.loaders.remote_mode_active", return_value=True), \
          patch("mnemon.dashboard.loaders.load_status", return_value={"total_documents": 6}), \
          patch(
              "mnemon.dashboard.loaders.load_coords_remote",
@@ -222,7 +222,7 @@ def test_graph_renders_with_points_remote_pca():
 # These are the paths the success-mocked render tests above don't exercise.
 
 def test_graph_degrades_when_local_projection_fails():
-    with patch("mnemon.dashboard.loaders._use_remote", return_value=False), \
+    with patch("mnemon.dashboard.loaders.remote_mode_active", return_value=False), \
          patch("mnemon.dashboard.loaders.load_status", return_value={"total_documents": 6}), \
          patch(
              "mnemon.dashboard.loaders.load_vectors_collapsed",
@@ -235,7 +235,7 @@ def test_graph_degrades_when_local_projection_fails():
 def test_graph_degrades_when_remote_coords_fail():
     # The exact failure class Brian hit: the heavy remote projection call
     # times out / transport-errors on a cold or large remote.
-    with patch("mnemon.dashboard.loaders._use_remote", return_value=True), \
+    with patch("mnemon.dashboard.loaders.remote_mode_active", return_value=True), \
          patch("mnemon.dashboard.loaders.load_status", return_value={"total_documents": 3057}), \
          patch(
              "mnemon.dashboard.loaders.load_coords_remote",
@@ -252,7 +252,7 @@ def test_graph_degrades_when_relation_edges_fail():
     vec_ids = [f"doc_{i}" for i in range(6)]
     doc_map = _graph_doc_map(vec_ids)
     coords = np.array([[float(i), float(i)] for i in range(6)], dtype=np.float32)
-    with patch("mnemon.dashboard.loaders._use_remote", return_value=True), \
+    with patch("mnemon.dashboard.loaders.remote_mode_active", return_value=True), \
          patch("mnemon.dashboard.loaders.load_status", return_value={"total_documents": 6}), \
          patch(
              "mnemon.dashboard.loaders.load_coords_remote",

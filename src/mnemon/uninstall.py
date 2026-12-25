@@ -49,6 +49,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from .setup import _claude_desktop_config_path, _confirm
+
 
 class UninstallError(Exception):
     """Raised when uninstall cannot proceed. Message is user-facing."""
@@ -64,31 +66,6 @@ def _mnemon_dir() -> Path:
     if override:
         return Path(override).expanduser()
     return MNEMON_DIR_DEFAULT
-
-
-def _claude_desktop_config_path() -> Path:
-    """Same logic as setup._claude_desktop_config_path — duplicated here
-    to avoid a circular import and to keep uninstall self-contained."""
-    if sys.platform == "darwin":
-        return (
-            Path.home()
-            / "Library"
-            / "Application Support"
-            / "Claude"
-            / "claude_desktop_config.json"
-        )
-    if sys.platform == "win32":
-        appdata = os.environ.get("APPDATA")
-        if appdata:
-            return Path(appdata) / "Claude" / "claude_desktop_config.json"
-        return (
-            Path.home()
-            / "AppData"
-            / "Roaming"
-            / "Claude"
-            / "claude_desktop_config.json"
-        )
-    return Path.home() / ".config" / "Claude" / "claude_desktop_config.json"
 
 
 def detect_claude_ai_mnemon() -> bool:
@@ -149,16 +126,6 @@ def _detect_state() -> dict:
         "claude_ai_registration": detect_claude_ai_mnemon(),
     }
     return state
-
-
-def _confirm(prompt: str) -> bool:
-    """y/N confirmation. Stdin-aware: no TTY → False (force --yes)."""
-    if not sys.stdin.isatty():
-        return False
-    try:
-        return input(prompt).strip().lower() in {"y", "yes"}
-    except EOFError:
-        return False
 
 
 def _claude_mcp_remove() -> str | None:

@@ -60,16 +60,18 @@ def remote(monkeypatch):
 def local(monkeypatch, tmp_path):
     """Pin the dashboard into local mode — env unset, no remote_url file."""
     monkeypatch.delenv("MNEMON_REMOTE_URL", raising=False)
-    # Redirect home to a tmp path that doesn't contain a remote_url file.
-    monkeypatch.setattr("pathlib.Path.home", lambda: tmp_path)
+    # The path is resolved at import, so patch it rather than the home dir.
+    monkeypatch.setattr(
+        "mnemon.hooks._remote_client.REMOTE_URL_FILE", tmp_path / "remote_url"
+    )
 
 
 class TestUseRemoteDetection:
     def test_detects_remote_via_env(self, remote, no_streamlit_cache):
-        assert no_streamlit_cache._use_remote() is True
+        assert no_streamlit_cache.remote_mode_active() is True
 
     def test_local_mode_when_unset(self, local, no_streamlit_cache):
-        assert no_streamlit_cache._use_remote() is False
+        assert no_streamlit_cache.remote_mode_active() is False
 
 
 class TestLoadStatus:

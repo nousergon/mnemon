@@ -383,7 +383,7 @@ class TestCheckRoundTrip:
 class TestRunDoctor:
     """Remote-mode runner behavior — the list patched here is
     ``REMOTE_CHECKS`` because ``run_doctor`` dispatches on
-    ``_has_remote_config``; each test pins that to True."""
+    ``remote_mode_active``; each test pins that to True."""
 
     def test_all_pass_returns_zero(self):
         def ok(name: str) -> doctor.CheckResult:
@@ -391,7 +391,7 @@ class TestRunDoctor:
 
         fake_checks = [lambda: ok("A"), lambda: ok("B")]
         buf = io.StringIO()
-        with patch("mnemon.doctor._has_remote_config", return_value=True), \
+        with patch("mnemon.doctor.remote_mode_active", return_value=True), \
              patch("mnemon.doctor.get_remote_url", return_value="https://x/mcp"), \
              patch("mnemon.doctor.REMOTE_CHECKS", fake_checks):
             code = doctor.run_doctor(out=buf)
@@ -407,7 +407,7 @@ class TestRunDoctor:
             lambda: doctor.CheckResult("B", False, "broken"),
         ]
         buf = io.StringIO()
-        with patch("mnemon.doctor._has_remote_config", return_value=True), \
+        with patch("mnemon.doctor.remote_mode_active", return_value=True), \
              patch("mnemon.doctor.get_remote_url", return_value="https://x/mcp"), \
              patch("mnemon.doctor.REMOTE_CHECKS", fake_checks):
             code = doctor.run_doctor(out=buf)
@@ -422,7 +422,7 @@ class TestRunDoctor:
             lambda: doctor.CheckResult("B", True, "heads-up", warn=True),
         ]
         buf = io.StringIO()
-        with patch("mnemon.doctor._has_remote_config", return_value=True), \
+        with patch("mnemon.doctor.remote_mode_active", return_value=True), \
              patch("mnemon.doctor.get_remote_url", return_value="https://x/mcp"), \
              patch("mnemon.doctor.REMOTE_CHECKS", fake_checks):
             code = doctor.run_doctor(out=buf)
@@ -439,7 +439,7 @@ class TestRunDoctor:
             lambda: doctor.CheckResult("B", True, "heads-up", warn=True),
         ]
         buf = io.StringIO()
-        with patch("mnemon.doctor._has_remote_config", return_value=True), \
+        with patch("mnemon.doctor.remote_mode_active", return_value=True), \
              patch("mnemon.doctor.get_remote_url", return_value="https://x/mcp"), \
              patch("mnemon.doctor.REMOTE_CHECKS", fake_checks):
             code = doctor.run_doctor(out=buf, fail_on_warn=True)
@@ -449,7 +449,7 @@ class TestRunDoctor:
     def test_fail_on_warn_all_clean_still_passes(self):
         fake_checks = [lambda: doctor.CheckResult("A", True, "ok")]
         buf = io.StringIO()
-        with patch("mnemon.doctor._has_remote_config", return_value=True), \
+        with patch("mnemon.doctor.remote_mode_active", return_value=True), \
              patch("mnemon.doctor.get_remote_url", return_value="https://x/mcp"), \
              patch("mnemon.doctor.REMOTE_CHECKS", fake_checks):
             code = doctor.run_doctor(out=buf, fail_on_warn=True)
@@ -470,7 +470,7 @@ class TestRunDoctorLocalMode:
             lambda: doctor.CheckResult("LocalB", True, "also ok"),
         ]
         buf = io.StringIO()
-        with patch("mnemon.doctor._has_remote_config", return_value=False), \
+        with patch("mnemon.doctor.remote_mode_active", return_value=False), \
              patch("mnemon.doctor.LOCAL_CHECKS", fake_local):
             code = doctor.run_doctor(out=buf)
         assert code == 0
@@ -484,33 +484,10 @@ class TestRunDoctorLocalMode:
             lambda: doctor.CheckResult("LocalA", False, "broken"),
         ]
         buf = io.StringIO()
-        with patch("mnemon.doctor._has_remote_config", return_value=False), \
+        with patch("mnemon.doctor.remote_mode_active", return_value=False), \
              patch("mnemon.doctor.LOCAL_CHECKS", fake_local):
             code = doctor.run_doctor(out=buf)
         assert code == 1
-
-
-class TestHasRemoteConfig:
-    def test_env_var_wins(self, monkeypatch):
-        monkeypatch.setenv("MNEMON_REMOTE_URL", "https://x/mcp")
-        assert doctor._has_remote_config() is True
-
-    def test_empty_env_var_ignored(self, monkeypatch, tmp_path):
-        monkeypatch.setenv("MNEMON_REMOTE_URL", "   ")
-        monkeypatch.setenv("HOME", str(tmp_path))
-        assert doctor._has_remote_config() is False
-
-    def test_file_fallback(self, monkeypatch, tmp_path):
-        monkeypatch.delenv("MNEMON_REMOTE_URL", raising=False)
-        monkeypatch.setenv("HOME", str(tmp_path))
-        (tmp_path / ".mnemon").mkdir()
-        (tmp_path / ".mnemon" / "remote_url").write_text("https://x/mcp")
-        assert doctor._has_remote_config() is True
-
-    def test_neither_source_set(self, monkeypatch, tmp_path):
-        monkeypatch.delenv("MNEMON_REMOTE_URL", raising=False)
-        monkeypatch.setenv("HOME", str(tmp_path))
-        assert doctor._has_remote_config() is False
 
 
 class TestLocalChecks:

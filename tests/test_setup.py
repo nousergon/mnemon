@@ -888,6 +888,14 @@ class TestRefuseIfRemoteConfigured:
         with pytest.raises(SetupError, match="Refusing local-mode"):
             setup_claude_code()
 
+    def test_unreadable_file_triggers_refuse(self, monkeypatch, tmp_path):
+        """Hooks treat an unreadable URL file as remote, so setup must too."""
+        url_file = tmp_path / "remote_url"
+        url_file.mkdir()  # read_text() raises OSError, for root as well
+        monkeypatch.setattr("mnemon.setup.REMOTE_URL_FILE", url_file)
+        with pytest.raises(SetupError, match="Refusing local-mode"):
+            setup_claude_code()
+
     def test_refuse_error_points_at_recovery_commands(
         self, monkeypatch, tmp_path
     ):
